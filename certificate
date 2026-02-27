@@ -1,0 +1,93 @@
+A TLS certificate is an X.509 digital certificate that binds a website identity (usually a DNS name) to a public key, and it is signed by a Certificate Authority (CA). 
+In practice, this certificate is the website’s machine-verifiable “ID card.” Notably, browsers and operating systems can validate that ID card 
+by building a chain of trust from the site’s certificate through intermediate CAs up to a trusted root CA in the client’s trust store.
+
+data --- hash function --> Digest(hash value) -- private key --> signature    ----               note: digest is also called fingerprint (
+                                                                                  -- attach to data --> digitally signed data
+                                                                certificate   ----   
+.crt file is a digital certificate file, acting as a data file that contains public key information, issuer details, validity periods, and metadata used for identification and encryption, 
+usually in X.509 format. It is typically a public certificate and not the private key itself.
+.key files are generally the private key, used by the server to encrypt and package data. This is accessible by the key owner and no one else.
+.csr is the certificate request. This is a request for a certificate authority to sign the key. (The key itself is not included.)
+.pem is a text-based container using base-64 encoding. It could be any of the above files.
+.p12 is a PKCS12 file, which is a container format usually used to combine the private key and certificate.
+
+Keytool focusing on Java's proprietary JKS format
+OpenSSL on standard formats like PEM
+
+Common Workflows
+Generating CA-signed certificates:
+1. Generate a private key
+  openssl genrsa -out private.key 2048
+  keytool -genkey ... (part of key pair gen)
+2. Certificate Signing Request (CSR) using either openssl or keytool.
+  openssl req -key private.key -new -out server.csr
+  keytool -certreq -file server.csr ...
+3. Send the CSR to a Certificate Authority (CA) to get it signed.
+  CA would do something like: openssl dgst -sign key.pem -keyform PEM -sha256 -out data.zip.sign -binary data.zip -- to sign a data file (data.zip in the example)
+4. Import the signed certificate(s) back into the keystore (if using keytool) or concatenate them with the private key (if using openssl's PEM format).
+
+.jks file is a key store file  
+keytool -list -v -keystore filename.jks
+
+$ keytool -list -v -keystore ##########.jks
+Enter keystore password:
+Keystore type: JKS
+Keystore provider: SUN
+
+Your keystore contains 3 entries
+
+Alias name: **********
+Creation date: Feb 26, 2026
+Entry type: trustedCertEntry
+
+...
+
+  
+
+export cert file from .jks file
+keytool -exportcert -keystore [filename].jks -file [filename].crt -rfc
+
+keytool -exportcert -keystore old.jks -file old.crt -rfc
+keytool -exportcert -keystore new.jks -file new.crt -rfc -- after cert renew, we have a new.jks file
+
+-- display the content of cert file
+openssl x509 -help
+openssl x509 -in old.crt -text -noout
+openssl x509 -in new.crt -text -noout 
+
+The client must verify a full trust chain:
+
+[Leaf Certificate]  ←  [Intermediate CA]  ←  [Root CA]
+
+X.509 in Java Applications — TrustStore vs Keystore
+What is a Keystore (wallet)?
+A Keystore stores your private key + certificate. You present it to prove who you are
+Used when:
+You are the server, and clients connect to you
+You need to prove your identity
+
+What is a TrustStore?
+A TrustStore contains certificates you trust — usually CA certs.
+Used when:
+You are a client
+You’re verifying someone else’s certificate (e.g., remote HTTPS server)
+
+--compare the difference of cert file before and after renewal
+Key differences in the renewed certificate file (.pem, .crt, etc.) include:
+Validity Dates (Not Before/After): The most significant change is the extension of the expiration date, typically adding a new 1-year or 90-day period.
+Serial Number: The Certificate Authority (CA) issues a unique serial number for every new certificate, so this will be different from the old one.
+Thumbprint/Fingerprint: Because the serial number and validity dates change, the SHA-1 or SHA-256 fingerprint of the certificate file will change.
+Signature: The CA re-signs the certificate, creating a new cryptographic signature.
+Public Key (Optional but Recommended): While you can reuse the old key pair, best practice is to generate a new CSR during renewal, which changes the public key within the certificate. 
+
+$ openssl x509 -in /oracle/home/jwu/old.crt -noout -fingerprint
+SHA1 Fingerprint=9F:F1:A7:31:8B:F5:18:A2:57:17:02:B3:8D:47:AC:61:A1:11:44:3C
+$ openssl x509 -in /oracle/home/jwu/new.crt -noout -fingerprint
+SHA1 Fingerprint=B2:41:38:E2:52:CD:C2:A8:6E:53:E5:EE:5A:23:CD:43:BC:46:0B:F3
+
+
+What Generally Remains the Same:
+Subject Name (CN): The domain name or organization information.
+Issuer: The Certificate Authority.
+Subject Alternative Names (SANs): The list of covered domains. 
