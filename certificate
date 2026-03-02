@@ -1,3 +1,6 @@
+https://www.muppetlabs.com/~breadbox/txt/rsa.html#12
+https://en.wikipedia.org/wiki/Shor%27s_algorithm
+
 A TLS certificate is an X.509 digital certificate that binds a website identity (usually a DNS name) to a public key, and it is signed by a Certificate Authority (CA). 
 In practice, this certificate is the website’s machine-verifiable “ID card.” Notably, browsers and operating systems can validate that ID card 
 by building a chain of trust from the site’s certificate through intermediate CAs up to a trusted root CA in the client’s trust store.
