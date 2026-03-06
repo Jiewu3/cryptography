@@ -46,6 +46,20 @@ OjFP1kpbYHF8dMcmc8qR360=
 
 This is base64 coded string, convert to hex and you get DER variant of ASN.1 encoding. openssl can be used to extract the information from the key file
 
+to extract public key
+$ openssl rsa -in yourdomain.key -pubout
+writing RSA key
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0wFhwt01PvSThsTZyfZT
+9fNkRhnAcl8Q83OyGs+6On8iTckP9qw/yuHplZp3omULwF42G3bPmoW3yzgmN4BU
+u4e/ooybPRzwHerga+Lcrlqzz9zJoWe1PrMAfp0dqp0C3nNH06fxfnAw3PMwJZp9
+rO4BjGDNISAtcRmKajWn/y2PINu7xZ/3qRLjzh31+H/lHaPYjIUX1HwsZZqX4sOX
+xcllUMsNIbPbKKwwIF887h0Lv/mLFQObdekuXhKsTFIfVTPeA/S5cE+EJTj5aW34
+FhCPWWK/tjcU7ilNWd4d5uRNZmVoFl3ZnpUQl+xJYGfZ1VvbMohiIiczOGcQ03Iq
+fwIDAQAB
+-----END PUBLIC KEY-----
+
+
 to only extract the modulus:
 $ openssl rsa -in yourdomain.key -modulus -noout
 Modulus=D30161C2DD353EF49386C4D9C9F653F5F3644619C0725F10F373B21ACFBA3A7F224DC90FF6AC3FCAE1E9959A77A2650BC05E361B76CF9A85B7CB3826378054BB87BFA28C9B3D1CF01DEAE06BE2DCAE5AB3CFDCC9A167B53EB3007E9D1DAA9D02DE7347D3A7F17E7030DCF330259A7DACEE018C60CD21202D71198A6A35A7FF2D8F20DBBBC59FF7A912E3CE1DF5F87FE51DA3D88C8517D47C2C659A97E2C397C5C96550CB0D21B3DB28AC30205F3CEE1D0BBFF98B15039B75E92E5E12AC4C521F5533DE03F4B9704F842538F9696DF816108F5962BFB63714EE294D59DE1DE6E44D666568165DD99E951097EC496067D9D55BDB328862222733386710D3722A7F
@@ -180,6 +194,8 @@ prime2 0xd3223591f5e4239c7239dc7f9c93234bbf5564825e393e586cbac4376c960005d2cc174
 >>> print('modulus', hex(modulus))
 modulus 0xd30161c2dd353ef49386c4d9c9f653f5f3644619c0725f10f373b21acfba3a7f224dc90ff6ac3fcae1e9959a77a2650bc05e361b76cf9a85b7cb3826378054bb87bfa28c9b3d1cf01deae06be2dcae5ab3cfdcc9a167b53eb3007e9d1daa9d02de7347d3a7f17e7030dcf330259a7dacee018c60cd21202d71198a6a35a7ff2d8f20dbbbc59ff7a912e3ce1df5f87fe51da3d88c8517d47c2c659a97e2c397c5c96550cb0d21b3db28ac30205f3cee1d0bbff98b15039b75e92e5e12ac4c521f5533de03f4b9704f842538f9696df816108f5962bfb63714ee294d59de1de6e44d666568165dd99e951097ec496067d9d55bdb328862222733386710d3722a7f
 
+
+https://knowledge.digicert.com/general-information/openssl-quick-reference-guide
 ########### certificate #################
 A TLS certificate is an X.509 digital certificate that binds a website identity (usually a DNS name) to a public key, and it is signed by a Certificate Authority (CA). 
 In practice, this certificate is the website’s machine-verifiable “ID card.” Notably, browsers and operating systems can validate that ID card 
@@ -206,9 +222,63 @@ Generating CA-signed certificates:
 2. Certificate Signing Request (CSR) using either openssl or keytool.
   openssl req -key private.key -new -out server.csr
   keytool -certreq -file server.csr ...
+  After entering the command, you will be asked series of questions. Your answers to these questions will be embedded in the CSR.
+
+    Use the following command to view the information in your CSR before submitting it to a CA (e.g., DigiCert):
+    $openssl req -text -in yourdomain.csr -noout -verify
+    verify OK
+    Certificate Request:
+    Data:
+    Version: 0 (0x0)
+    Subject: C=US, 
+    [...]
 3. Send the CSR to a Certificate Authority (CA) to get it signed.
   CA would do something like: openssl dgst -sign key.pem -keyform PEM -sha256 -out data.zip.sign -binary data.zip -- to sign a data file (data.zip in the example)
-4. Import the signed certificate(s) back into the keystore (if using keytool) or concatenate them with the private key (if using openssl's PEM format).
+4. After receiving your certificate from the CA (e.g., DigiCert), validate that the information in the certificate is correct and matches your private key. You do this by using the x509 command.
+    $ openssl x509 -text -in yourdomain.crt -noout
+    $ openssl x509 -text -in 2.crt -noout
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number: 1095231617643957012 (0xf330b5a7c71cb14)
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: DC = com, DC = masterc....
+        Validity
+            Not Before: Feb 25 12:50:03 2026 GMT
+            Not After : Feb 21 00:34:03 2027 GMT
+        Subject: C = US, ST = MO, L = Ofallon, O = Master...
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:16:38:d3:ec:ef:67:84:73:91:86:1b:17:4f:3e:
+                   [...]
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Subject Alternative Name:
+                DNS:...
+            X509v3 Key Usage: critical
+                Digital Signature, Key Encipherment
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+            X509v3 Extended Key Usage:
+                TLS Web Server Authentication
+            X509v3 Subject Key Identifier:
+                F8:80:CD:26:3A:A4:16:45:E9:70:19:0D:02:47:E7:DF:54:66:9C:44
+            X509v3 Authority Key Identifier:
+                keyid:AF:50:06:FF:14:82:42:C8:56:31:B4:E9:B4:DB:8A:F3:B0:72:BC:52
+
+            X509v3 CRL Distribution Points:
+
+                Full Name:
+                  URI:http://...:13536/af5006ff148242c85631b4e9b4db8af3b072bc52.crl
+
+    Signature Algorithm: sha256WithRSAEncryption
+         65:01:0f:78:3c:7e:5d:d6:19:81:9b:fc:b8:2e:98:c3:c7:ac:
+         ...
+
+5. Import the signed certificate(s) back into the keystore (if using keytool) or concatenate them with the private key (if using openssl's PEM format).
 
 .jks file is a key store file  
 keytool -list -v -keystore filename.jks
@@ -226,7 +296,25 @@ Entry type: trustedCertEntry
 
 ...
 
-  
+convert JKS keystore to PKCS#12 format
+$ keytool -importkeystore -srckeystore 20241218111048-####.jks -destkeystore /oracle/home/jwu/2.p12 -deststoretype PKCS12
+extract private key from p12 file
+$ openssl pkcs12 -in /oracle/home/jwu/2.p12 -nodes -nocerts                                                                             Enter Import Password:
+Bag Attributes
+    friendlyName: 20241218111048-x0stl310-scan1-mastercard-int
+    localKeyID: 54 69 6D 65 20 31 37 37 32 38 32 37 33 31 39 35 31 32
+Key Attributes: <No Attributes>
+-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgdx2oL0ZmhjAhRka9
+KzSPdJMVILqmXS1u9fk+6JLxpZShRANCAAQWONPs72eEc5GGGxdPPkdlA+VL9hvp
+Fx50JwegCHj6bqwGTKEVxOMaGU7YepZPccamVBDjRFmxIU9p5EhDqxAD
+-----END PRIVATE KEY-----
+
+$ openssl x509 -pubkey -noout -in 2.crt
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEFjjT7O9nhHORhhsXTz5HZQPlS/Yb
+6RcedCcHoAh4+m6sBkyhFcTjGhlO2HqWT3HGplQQ40RZsSFPaeRIQ6sQAw==
+-----END PUBLIC KEY-----
 
 export cert file from .jks file
 keytool -exportcert -keystore [filename].jks -file [filename].crt -rfc
